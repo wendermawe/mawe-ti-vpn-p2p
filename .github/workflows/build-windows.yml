@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       netbird_version:
-        description: "Versão do NetBird (ex: v0.84.1 ou latest)"
+        description: "Versão do NetBird (ex: v0.84.1)"
         required: false
         default: "v0.84.1"
 
@@ -17,21 +17,56 @@ jobs:
       - name: Checkout MAWE TI VPN P2P
         uses: actions/checkout@v4
 
-      - name: Baixar cliente oficial NetBird x64 (PT-BR nativo + assinado)
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Checkout NetBird Source (v0.84.1)
+        uses: actions/checkout@v4
+        with:
+          repository: netbirdio/netbird
+          ref: ${{ inputs.netbird_version || 'v0.84.1' }}
+          path: netbird-src
+
+      - name: Aplicar Identidade Visual MAWE TI (Logo + Carmim + PT-BR + Ícones)
+        shell: pwsh
+        run: python branding/apply-branding.py
+
+      - name: Compilar Frontend React/Vite (MAWE TI VPN P2P)
+        shell: pwsh
+        working-directory: netbird-src/client/ui/frontend
+        run: |
+          npm ci --legacy-peer-deps
+          npm run build
+
+      - name: Compilar netbird-ui.exe personalizado (Go Wails)
+        shell: pwsh
+        working-directory: netbird-src/client/ui
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: |
+          New-Item -ItemType Directory -Force -Path "../../../staging" | Out-Null
+          go build -tags production -trimpath -ldflags="-w -s -H windowsgui" -o "../../../staging/netbird-ui.exe" .
+          Get-Item "../../../staging/netbird-ui.exe"
+
+      - name: Baixar instalador base assinado do serviço NetBird x64
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "staging", "release" | Out-Null
           $ver = "${{ inputs.netbird_version }}"
-          if (-not $ver -or $ver -eq "latest") {
-            $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/netbirdio/netbird/releases/latest"
-          } else {
-            $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/netbirdio/netbird/releases/tags/$ver"
-          }
+          if (-not $ver) { $ver = "v0.84.1" }
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/netbirdio/netbird/releases/tags/$ver"
           $asset = $rel.assets | Where-Object { $_.name -match "windows_amd64\.exe$" } | Select-Object -First 1
           if (-not $asset) { throw "Asset windows_amd64.exe nao encontrado!" }
-          Write-Host "Baixando $($asset.name)..."
           Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "staging/netbird_installer.exe" -UseBasicParsing
-          Get-Item "staging/netbird_installer.exe"
 
       - name: Compilar Setup-MAWE-TI-VPN-P2P.exe (Inno Setup 6)
         shell: pwsh
@@ -49,5 +84,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MAWE-TI-VPN-P2P-Release
-          path: release/Setup-MAWE-TI-VPN-P2P.exe
+          path: |
+            release/Setup-MAWE-TI-VPN-P2P.exe
+            staging/netbird-ui.exe
           retention-days: 90

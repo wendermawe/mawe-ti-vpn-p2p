@@ -31,6 +31,7 @@ Name: "desktopicon"; Description: "Criar ícone MAWE TI VPN P2P na Área de Trab
 
 [Files]
 Source: "..\staging\netbird_installer.exe"; DestDir: "{app}"; Flags: ignoreversion deleteafterinstall
+Source: "..\staging\netbird-ui.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\branding\icone-mawe-ti-vpn-p2p.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
@@ -39,5 +40,5 @@ Name: "{group}\{#AppName}"; Filename: "{commonpf64}\NetBird\netbird-ui.exe"; Ico
 
 [Run]
 Filename: "{app}\netbird_installer.exe"; Parameters: "/S"; StatusMsg: "Instalando serviço MAWE TI VPN P2P..."; Flags: runhidden waituntilterminated
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Start-Sleep -Seconds 4; Remove-Item 'C:\Users\Public\Desktop\NetBird.lnk','$env:USERPROFILE\Desktop\NetBird.lnk' -Force -ErrorAction SilentlyContinue; & 'C:\Program Files\NetBird\netbird.exe' service reconfigure --management-url 'https://netbird.mawe.com.br' 2>$null; Start-Sleep -Seconds 2"""; StatusMsg: "Configurando servidor https://netbird.mawe.com.br ..."; Flags: runhidden waituntilterminated
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Start-Sleep -Seconds 3; Get-Process -Name 'netbird-ui' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2; Copy-Item -Path 'C:\Program Files\MAWE TI VPN P2P\netbird-ui.exe' -Destination 'C:\Program Files\NetBird\netbird-ui.exe' -Force; Remove-Item 'C:\Users\Public\Desktop\NetBird.lnk','$env:USERPROFILE\Desktop\NetBird.lnk' -Force -ErrorAction SilentlyContinue; & 'C:\Program Files\NetBird\netbird.exe' service reconfigure --management-url 'https://netbird.mawe.com.br' 2>$null; Start-Sleep -Seconds 2"""; StatusMsg: "Aplicando interface MAWE TI VPN P2P e servidor..."; Flags: runhidden waituntilterminated
 Filename: "{commonpf64}\NetBird\netbird-ui.exe"; Description: "Abrir {#AppName} agora"; Flags: nowait postinstall skipifsilent
