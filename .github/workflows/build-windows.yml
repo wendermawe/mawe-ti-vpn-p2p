@@ -34,16 +34,27 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
       - name: Aplicar Identidade Visual MAWE TI (Logo + Carmim + PT-BR + Ícones)
         shell: pwsh
         run: python branding/apply-branding.py
+
+      - name: Gerar Wails v3 TypeScript Bindings
+        shell: pwsh
+        working-directory: netbird-src/client/ui
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@latest
+          wails3 generate bindings -f "-tags production" -clean=true -ts
 
       - name: Compilar Frontend React/Vite (MAWE TI VPN P2P)
         shell: pwsh
         working-directory: netbird-src/client/ui/frontend
         run: |
-          corepack enable
-          pnpm install --frozen-lockfile
+          pnpm install
           pnpm run build
 
       - name: Compilar netbird-ui.exe personalizado (Go Wails)
