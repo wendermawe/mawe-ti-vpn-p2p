@@ -33,12 +33,12 @@ Name: "desktopicon"; Description: "Criar ícone MAWE TI VPN P2P na Área de Trab
 Source: "..\staging\netbird_installer.exe"; DestDir: "{app}"; Flags: ignoreversion deleteafterinstall
 Source: "..\staging\netbird-ui.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\branding\icone-mawe-ti-vpn-p2p.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "post-install.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autodesktop}\{#AppName}"; Filename: "{commonpf64}\NetBird\netbird-ui.exe"; IconFilename: "{app}\icone-mawe-ti-vpn-p2p.ico"; Tasks: desktopicon
 Name: "{group}\{#AppName}"; Filename: "{commonpf64}\NetBird\netbird-ui.exe"; IconFilename: "{app}\icone-mawe-ti-vpn-p2p.ico"
 
 [Run]
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-Process -Name 'netbird-ui' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; if (-not (Test-Path 'C:\Program Files\NetBird\netbird.exe')) { Start-Process -FilePath 'C:\Program Files\MAWE TI VPN P2P\netbird_installer.exe' -ArgumentList '/S' -Wait -WindowStyle Hidden; Start-Sleep -Seconds 3 }"""; StatusMsg: "Instalando serviço MAWE TI VPN P2P..."; Flags: runhidden waituntilterminated
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-Process -Name 'netbird-ui' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2; Copy-Item -Path 'C:\Program Files\MAWE TI VPN P2P\netbird-ui.exe' -Destination 'C:\Program Files\NetBird\netbird-ui.exe' -Force; Remove-Item 'C:\Users\Public\Desktop\NetBird.lnk','$env:USERPROFILE\Desktop\NetBird.lnk' -Force -ErrorAction SilentlyContinue; & 'C:\Program Files\NetBird\netbird.exe' service reconfigure --management-url 'https://netbird.mawe.com.br' 2>$null; Start-Sleep -Seconds 1"""; StatusMsg: "Aplicando interface MAWE TI VPN P2P e servidor..."; Flags: runhidden waituntilterminated
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\post-install.ps1"""; StatusMsg: "Configurando MAWE TI VPN P2P e servidor..."; Flags: runhidden waituntilterminated
 Filename: "{commonpf64}\NetBird\netbird-ui.exe"; Description: "Abrir {#AppName} agora"; Flags: nowait postinstall skipifsilent
