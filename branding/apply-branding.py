@@ -37,6 +37,17 @@ logos_dir = os.path.join(ui, "frontend", "src", "assets", "logos")
 shutil.copyfile("branding/mawe-full-light.svg", os.path.join(logos_dir, "netbird-full-light.svg"))
 shutil.copyfile("branding/mawe-full-dark.svg", os.path.join(logos_dir, "netbird-full.svg"))
 shutil.copyfile("branding/mawe-icon.svg", os.path.join(logos_dir, "netbird.svg"))
+# Increase main logo display height (~1.7x bigger above connect button)
+for tsx in glob.glob(os.path.join(ui, "frontend", "src", "**", "*.tsx"), recursive=True):
+    with open(tsx, "r", encoding="utf-8") as f:
+        t = f.read()
+    if "netbird-full" in t:
+        t2 = re.sub(r'\bh-(?:7|8|9|10)\b', 'h-14', t)
+        t2 = re.sub(r'\bw-(?:28|32|36|40)\b', 'w-56', t2)
+        if t2 != t:
+            with open(tsx, "w", encoding="utf-8") as f:
+                f.write(t2)
+            print("ENLARGED_LOGO_IN:", os.path.relpath(tsx, ui))
 print("LOGOS_PATCHED_OK")
 
 # 3. Replace ALL system tray & menu PNG icons + Windows icon.ico + appicon.png
