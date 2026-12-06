@@ -17,22 +17,22 @@ jobs:
       - name: Checkout MAWE TI VPN P2P
         uses: actions/checkout@v4
 
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.24"
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
       - name: Checkout NetBird Source (v0.84.1)
         uses: actions/checkout@v4
         with:
           repository: netbirdio/netbird
           ref: ${{ inputs.netbird_version || 'v0.84.1' }}
           path: netbird-src
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: netbird-src/go.mod
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
       - name: Aplicar Identidade Visual MAWE TI (Logo + Carmim + PT-BR + Ícones)
         shell: pwsh
@@ -42,8 +42,9 @@ jobs:
         shell: pwsh
         working-directory: netbird-src/client/ui/frontend
         run: |
-          npm ci --legacy-peer-deps
-          npm run build
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm run build
 
       - name: Compilar netbird-ui.exe personalizado (Go Wails)
         shell: pwsh
