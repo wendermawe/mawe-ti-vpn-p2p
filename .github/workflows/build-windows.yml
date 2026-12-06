@@ -1,0 +1,53 @@
+name: Build MAWE TI VPN P2P (Windows x64)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      netbird_version:
+        description: "Versão do NetBird (ex: v0.84.1 ou latest)"
+        required: false
+        default: "v0.84.1"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout MAWE TI VPN P2P
+        uses: actions/checkout@v4
+
+      - name: Baixar cliente oficial NetBird x64 (PT-BR nativo + assinado)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "staging", "release" | Out-Null
+          $ver = "${{ inputs.netbird_version }}"
+          if (-not $ver -or $ver -eq "latest") {
+            $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/netbirdio/netbird/releases/latest"
+          } else {
+            $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/netbirdio/netbird/releases/tags/$ver"
+          }
+          $asset = $rel.assets | Where-Object { $_.name -match "windows_amd64\.exe$" } | Select-Object -First 1
+          if (-not $asset) { throw "Asset windows_amd64.exe nao encontrado!" }
+          Write-Host "Baixando $($asset.name)..."
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "staging/netbird_installer.exe" -UseBasicParsing
+          Get-Item "staging/netbird_installer.exe"
+
+      - name: Compilar Setup-MAWE-TI-VPN-P2P.exe (Inno Setup 6)
+        shell: pwsh
+        run: |
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            $p = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+            if (Test-Path $p) { $iscc = $p }
+          } else { $iscc = $iscc.Source }
+          if (-not $iscc) { throw "ISCC.exe nao encontrado!" }
+          & $iscc "installer/mawe-ti-vpn-p2p.iss"
+          Get-ChildItem "release" -File
+
+      - name: Publicar Artefato (Setup-MAWE-TI-VPN-P2P.exe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAWE-TI-VPN-P2P-Release
+          path: release/Setup-MAWE-TI-VPN-P2P.exe
+          retention-days: 90
