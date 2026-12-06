@@ -32,27 +32,42 @@ with open(css_path, "w", encoding="utf-8") as f:
     f.write(css)
 print("CSS_PATCHED_OK")
 
-# 2. Replace frontend SVG logos
+# 2. Replace frontend SVG logos (FIXED: netbird-full-light.svg = LIGHT bg, netbird-full.svg = DARK bg)
 logos_dir = os.path.join(ui, "frontend", "src", "assets", "logos")
-shutil.copyfile("branding/mawe-full-light.svg", os.path.join(logos_dir, "netbird-full.svg"))
-shutil.copyfile("branding/mawe-full-dark.svg", os.path.join(logos_dir, "netbird-full-light.svg"))
+shutil.copyfile("branding/mawe-full-light.svg", os.path.join(logos_dir, "netbird-full-light.svg"))
+shutil.copyfile("branding/mawe-full-dark.svg", os.path.join(logos_dir, "netbird-full.svg"))
 shutil.copyfile("branding/mawe-icon.svg", os.path.join(logos_dir, "netbird.svg"))
 print("LOGOS_PATCHED_OK")
 
-# 3. Replace Windows/tray icons in client/ui/assets & build/windows
-for pattern in [
-    os.path.join(ui, "assets", "*.ico"),
-    os.path.join(ui, "build", "windows", "*.ico"),
-]:
-    for p in glob.glob(pattern):
-        shutil.copyfile("branding/icone-mawe-ti-vpn-p2p.ico", p)
-        print("REPLACED_ICO:", p)
-
-for p in glob.glob(os.path.join(ui, "build", "appicon.png")):
+# 3. Replace ALL system tray & menu PNG icons + Windows icon.ico + appicon.png
+assets_dir = os.path.join(ui, "assets")
+replaced_pngs = 0
+for p in glob.glob(os.path.join(assets_dir, "*.png")):
+    base = os.path.basename(p)
+    if base.startswith("netbird-menu-dot-"):
+        continue  # keep green/red/gray status dots
     shutil.copyfile("branding/icone-mawe-ti-vpn-p2p.png", p)
-    print("REPLACED_APPICON:", p)
+    replaced_pngs += 1
+print(f"REPLACED_TRAY_PNGS={replaced_pngs}")
 
-# 4. Brand Portuguese (pt) translations: NetBird -> MAWE TI VPN P2P (preserve URLs/keys)
+for p in glob.glob(os.path.join(ui, "build", "windows", "*.ico")):
+    shutil.copyfile("branding/icone-mawe-ti-vpn-p2p.ico", p)
+    print("REPLACED_WIN_ICO:", p)
+
+appicon = os.path.join(ui, "build", "appicon.png")
+if os.path.exists(appicon):
+    shutil.copyfile("branding/icone-mawe-ti-vpn-p2p.png", appicon)
+
+info_json = os.path.join(ui, "build", "windows", "info.json")
+if os.path.exists(info_json):
+    with open(info_json, "r", encoding="utf-8") as f:
+        txt = f.read()
+    txt = txt.replace("NetBird", "MAWE TI VPN P2P")
+    with open(info_json, "w", encoding="utf-8") as f:
+        f.write(txt)
+    print("PATCHED_INFO_JSON_OK")
+
+# 4. Brand Portuguese (pt) translations
 pt_dir = os.path.join(ui, "i18n", "locales", "pt")
 for p in glob.glob(os.path.join(pt_dir, "**", "*.json"), recursive=True):
     with open(p, "r", encoding="utf-8") as f:
@@ -62,12 +77,39 @@ for p in glob.glob(os.path.join(pt_dir, "**", "*.json"), recursive=True):
         f.write(txt)
 print("I18N_PT_PATCHED_OK")
 
-# 5. Brand window title in Go files (Title: "NetBird" -> "MAWE TI VPN P2P")
-for p in glob.glob(os.path.join(ui, "*.go")):
+# 5. Brand window titles recursively across ALL Go files & frontend index.html
+patched_go = 0
+for p in glob.glob(os.path.join(ui, "**", "*.go"), recursive=True):
     with open(p, "r", encoding="utf-8") as f:
         txt = f.read()
-    new_txt = txt.replace('Title: "NetBird"', 'Title: "MAWE TI VPN P2P"').replace('Name: "NetBird"', 'Name: "MAWE TI VPN P2P"')
+    new_txt = (
+        txt.replace('Title: "NetBird"', 'Title: "MAWE TI VPN P2P"')
+           .replace('Title:       "NetBird"', 'Title:       "MAWE TI VPN P2P"')
+           .replace('Name: "NetBird"', 'Name: "MAWE TI VPN P2P"')
+           .replace('Name:        "NetBird"', 'Name:        "MAWE TI VPN P2P"')
+           .replace('SetTooltip("NetBird")', 'SetTooltip("MAWE TI VPN P2P")')
+    )
     if new_txt != txt:
         with open(p, "w", encoding="utf-8") as f:
             f.write(new_txt)
-        print("PATCHED_GO:", os.path.basename(p))
+        patched_go += 1
+        print("PATCHED_GO:", os.path.relpath(p, ui))
+
+idx_html = os.path.join(ui, "frontend", "index.html")
+if os.path.exists(idx_html):
+    with open(idx_html, "r", encoding="utf-8") as f:
+        txt = f.read()
+    txt = txt.replace("<title>NetBird</title>", "<title>MAWE TI VPN P2P</title>")
+    with open(idx_html, "w", encoding="utf-8") as f:
+        f.write(txt)
+
+# 6. Default theme to Dark Mode in preferences/store.go (if ThemeSystem default is present)
+pref_store = os.path.join(ui, "preferences", "store.go")
+if os.path.exists(pref_store):
+    with open(pref_store, "r", encoding="utf-8") as f:
+        txt = f.read()
+    new_txt = txt.replace('Theme: "system"', 'Theme: "dark"').replace('Theme:       "system"', 'Theme:       "dark"')
+    if new_txt != txt:
+        with open(pref_store, "w", encoding="utf-8") as f:
+            f.write(new_txt)
+        print("DEFAULT_THEME_DARK_OK")

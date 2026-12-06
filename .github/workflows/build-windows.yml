@@ -57,7 +57,7 @@ jobs:
           pnpm install
           pnpm run build
 
-      - name: Compilar netbird-ui.exe personalizado (Go Wails)
+      - name: Compilar netbird-ui.exe personalizado (Go Wails + ícone embutido .syso)
         shell: pwsh
         working-directory: netbird-src/client/ui
         env:
@@ -66,7 +66,9 @@ jobs:
           CGO_ENABLED: "0"
         run: |
           New-Item -ItemType Directory -Force -Path "../../../staging" | Out-Null
+          wails3 generate syso -arch amd64 -icon build/windows/icon.ico -manifest build/windows/wails.exe.manifest -info build/windows/info.json -out wails_windows_amd64.syso
           go build -tags production -trimpath -ldflags="-w -s -H windowsgui" -o "../../../staging/netbird-ui.exe" .
+          Remove-Item -Force wails_windows_amd64.syso -ErrorAction SilentlyContinue
           Get-Item "../../../staging/netbird-ui.exe"
 
       - name: Baixar instalador base assinado do serviço NetBird x64
