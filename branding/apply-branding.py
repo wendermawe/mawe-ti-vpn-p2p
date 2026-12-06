@@ -93,13 +93,9 @@ patched_go = 0
 for p in glob.glob(os.path.join(ui, "**", "*.go"), recursive=True):
     with open(p, "r", encoding="utf-8") as f:
         txt = f.read()
-    new_txt = (
-        txt.replace('Title: "NetBird"', 'Title: "MAWE TI VPN P2P"')
-           .replace('Title:       "NetBird"', 'Title:       "MAWE TI VPN P2P"')
-           .replace('Name: "NetBird"', 'Name: "MAWE TI VPN P2P"')
-           .replace('Name:        "NetBird"', 'Name:        "MAWE TI VPN P2P"')
-           .replace('SetTooltip("NetBird")', 'SetTooltip("MAWE TI VPN P2P")')
-    )
+    new_txt = re.sub(r'\b(Title|Name)\s*:\s*"NetBird"', r'\1: "MAWE TI VPN P2P"', txt)
+    new_txt = new_txt.replace('SetTooltip("NetBird")', 'SetTooltip("MAWE TI VPN P2P")')
+    new_txt = new_txt.replace('"NetBird desktop client"', '"MAWE TI VPN P2P - Cliente Corporativo"')
     if new_txt != txt:
         with open(p, "w", encoding="utf-8") as f:
             f.write(new_txt)
